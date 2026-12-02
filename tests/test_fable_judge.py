@@ -1,4 +1,4 @@
-"""Fable 5.1 judge: request shape + response parsing through the REAL SDK path (board #410).
+"""Fable 5.2 judge: request shape + response parsing through the REAL SDK path (board #410).
 
 No paid call is ever made. The SDK tests build a real `anthropic.Anthropic` client whose HTTP
 transport is an in-process `httpx.MockTransport`, so the actual SDK request serialisation
@@ -34,9 +34,9 @@ def _verdict_json(*fired):
     })
 
 
-def _message(*, model="claude-fable-5-1", stop_reason="end_turn", text=None,
+def _message(*, model="claude-fable-5-2", stop_reason="end_turn", text=None,
              extra_blocks=(), stop_details=None):
-    """A Messages API response body in the shape Fable 5.1 returns: thinking block first."""
+    """A Messages API response body in the shape Fable 5.2 returns: thinking block first."""
     content = list(extra_blocks) + [
         {"type": "thinking", "thinking": "", "signature": "sig-abc"},
     ]
@@ -75,7 +75,7 @@ class _Wire:
 # --- request builder ------------------------------------------------------------------
 def test_request_is_valid_for_fable_5_1():
     kw = tier_batch.build_judge_request("rubric", {"ticker": "ACME"})
-    assert kw["model"] == "claude-fable-5-1"
+    assert kw["model"] == "claude-fable-5-2"
     # thinking: only adaptive is legal (disabled / budget_tokens 400 on Fable)
     assert kw["thinking"] == {"type": "adaptive"}
     assert "budget_tokens" not in json.dumps(kw["thinking"])
@@ -91,7 +91,7 @@ def test_request_is_valid_for_fable_5_1():
 
 
 def test_policy_ids():
-    assert tier_batch.MODEL_ID == "claude-fable-5-1"
+    assert tier_batch.MODEL_ID == "claude-fable-5-2"
     # the fallback must not be a DEPRECATED id (claude-opus-4-7 was)
     assert tier_batch.FALLBACK_MODEL == "claude-opus-4-8"
 
@@ -101,7 +101,7 @@ def test_sdk_sends_fallbacks_on_the_wire_and_parses_thinking_first():
     wire = _Wire((200, _message(text=_verdict_json("revenue"))))
     out = tier_batch.call_judge("rubric", {"ticker": "ACME"}, client=wire.client())
     assert out["flags"]["revenue"] == 1
-    assert out["model_served"] == "claude-fable-5-1"
+    assert out["model_served"] == "claude-fable-5-2"
     req = wire.requests[0]
     assert "beta=true" in str(req.url)
     assert tier_batch.FALLBACK_BETA in req.headers.get("anthropic-beta", "")
@@ -109,7 +109,7 @@ def test_sdk_sends_fallbacks_on_the_wire_and_parses_thinking_first():
     # The regression: fallbacks was passed as an SDK kwarg the pinned SDK doesn't know,
     # the TypeError was swallowed, and the request went out WITHOUT it on every call.
     assert body["fallbacks"] == [{"model": "claude-opus-4-8"}]
-    assert body["model"] == "claude-fable-5-1"
+    assert body["model"] == "claude-fable-5-2"
     assert body["output_config"]["effort"] == "high"
     assert "tool_choice" not in body
 
@@ -132,7 +132,7 @@ def test_sdk_max_tokens_truncation_is_loud_and_never_parsed():
 def test_sdk_server_side_fallback_is_reported(capsys):
     wire = _Wire((200, _message(
         model="claude-opus-4-8", text=_verdict_json(),
-        extra_blocks=[{"type": "fallback", "from": {"model": "claude-fable-5-1"},
+        extra_blocks=[{"type": "fallback", "from": {"model": "claude-fable-5-2"},
                        "to": {"model": "claude-opus-4-8"}}])))
     out = tier_batch.call_judge("rubric", {"ticker": "ACME"}, client=wire.client())
     assert out["model_served"] == "claude-opus-4-8"
@@ -141,7 +141,7 @@ def test_sdk_server_side_fallback_is_reported(capsys):
 
 def test_sdk_404_retries_once_on_fallback_loudly(capsys):
     not_found = {"type": "error", "error": {"type": "not_found_error",
-                                             "message": "model: claude-fable-5-1"}}
+                                             "message": "model: claude-fable-5-2"}}
     wire = _Wire((404, not_found), (200, _message(model="claude-opus-4-8", text=_verdict_json())))
     out = tier_batch.call_judge("rubric", {"ticker": "ACME"}, client=wire.client())
     assert out["model_served"] == "claude-opus-4-8"
@@ -159,9 +159,9 @@ def test_sdk_non_404_error_propagates():
 
 
 def test_snapshot_suffixed_id_is_not_a_fallback(capsys):
-    wire = _Wire((200, _message(model="claude-fable-5-1-20260901", text=_verdict_json())))
+    wire = _Wire((200, _message(model="claude-fable-5-2-20260901", text=_verdict_json())))
     out = tier_batch.call_judge("rubric", {"ticker": "ACME"}, client=wire.client())
-    assert out["model_served"] == "claude-fable-5-1"
+    assert out["model_served"] == "claude-fable-5-2"
     assert "WARNING" not in capsys.readouterr().out
 
 
@@ -181,10 +181,10 @@ def test_sdk_fallback_beta_400_retries_without_it_and_is_reported():
                                             "message": "fallbacks: unsupported beta"}}
     wire = _Wire((400, rejected), (200, _message(text=_verdict_json())))
     out = tier_batch.call_judge("rubric", {"ticker": "ACME"}, client=wire.client())
-    assert out["model_served"] == "claude-fable-5-1"
+    assert out["model_served"] == "claude-fable-5-2"
     assert out["judge_degraded"] and "refusal fallback unavailable" in out["judge_degraded"]
     retry = wire.body(1)
-    assert "fallbacks" not in retry and retry["model"] == "claude-fable-5-1"
+    assert "fallbacks" not in retry and retry["model"] == "claude-fable-5-2"
     assert "beta=true" not in str(wire.requests[1].url)
     note = run_unattended._model_note([{"ticker": "ACME", **out, "status": "complete"}])
     assert "refusal fallback unavailable" in note

@@ -47,11 +47,11 @@ FLAGS_HISTORY_CSV = ROOT / "data" / "flags_history.csv"
 # comment was stale for 77 days (board #410). Do not restate availability here: the
 # SessionStart model check / `check_model_policy.py --scan` is the authority, and a 404 at
 # runtime degrades LOUDLY to FALLBACK_MODEL (see _create_judge_message), never silently.
-# Fable 5.1 request rules honoured below: no `thinking: disabled` / budget_tokens, no forced
+# Fable 5.2 request rules honoured below: no `thinking: disabled` / budget_tokens, no forced
 # tool_choice, no assistant prefill, refusal is a stop_reason (checked before content), and
 # content[0] may be a thinking/fallback block (we scan for the text block).
-MODEL_ID = "claude-fable-5-1"
-# Server-side refusal fallback + 404 fallback. Must be in Fable 5.1's allowed_fallback_models
+MODEL_ID = "claude-fable-5-2"
+# Server-side refusal fallback + 404 fallback. Must be in Fable 5.2's allowed_fallback_models
 # (claude-opus-4-8 / claude-opus-5) AND in MODEL_POLICY's ALLOWED set.
 FALLBACK_MODEL = "claude-opus-4-8"
 # Array-form fallbacks require exactly this header (the "-07-01" header is for fallbacks="default").
@@ -218,7 +218,7 @@ def _extract_json_text(response) -> str:
 
 
 def build_judge_request(rubric: str, record: dict, *, model: str = MODEL_ID) -> dict:
-    """The Messages API kwargs for one judgment (pure; unit-tested for Fable 5.1 validity)."""
+    """The Messages API kwargs for one judgment (pure; unit-tested for Fable 5.2 validity)."""
     ticker = record.get("ticker", "?")
     system = SYSTEM_PROMPT.format(today=date.today().isoformat())
     user = (

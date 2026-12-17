@@ -1667,16 +1667,16 @@
   },
   {
     "date": "2026-12-17",
-    "screened": 666,
-    "pending": 13,
+    "screened": 672,
+    "pending": 7,
     "red": 33,
-    "yellow": 586,
+    "yellow": 592,
     "by_cohort": {
       "portfolio": 16,
       "researching": 12,
       "core": 161,
       "sp500": 421,
-      "other": 56
+      "other": 62
     }
   }
 ]

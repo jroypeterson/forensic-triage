@@ -1,19 +1,5 @@
 [
   {
-    "date": "2026-08-09",
-    "screened": 166,
-    "pending": 517,
-    "red": 17,
-    "yellow": 119,
-    "by_cohort": {
-      "portfolio": 16,
-      "researching": 11,
-      "core": 139,
-      "sp500": 0,
-      "other": 0
-    }
-  },
-  {
     "date": "2026-08-10",
     "screened": 170,
     "pending": 513,
@@ -1677,6 +1663,20 @@
       "core": 161,
       "sp500": 421,
       "other": 62
+    }
+  },
+  {
+    "date": "2026-12-18",
+    "screened": 678,
+    "pending": 1,
+    "red": 33,
+    "yellow": 598,
+    "by_cohort": {
+      "portfolio": 16,
+      "researching": 12,
+      "core": 161,
+      "sp500": 421,
+      "other": 68
     }
   }
 ]
